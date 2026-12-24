@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>BLOCKSPOT</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--ink:#172019;--green:#315d36;--paper:#f2dfb6;--lime:#b5d66a;--muted:#75816d}
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:system-ui,-apple-system,sans-serif;background:#d8e2c5;color:var(--ink)}
+#map{position:absolute;inset:0;background:#9fbd75}
+.leaflet-tile{image-rendering:pixelated;filter:saturate(1.35) contrast(1.12) sepia(.12)}
+.leaflet-container{background:#a9c77a}
+.top{position:absolute;z-index:1000;top:14px;left:14px;right:14px;display:flex;align-items:center;gap:10px;pointer-events:none}
+.brand{pointer-events:auto;background:#f5e6c4;border:4px solid #c4a875;box-shadow:0 4px 0 #8f774d;border-radius:8px;padding:9px 12px;font-weight:1000;letter-spacing:1.5px}
+.brand span{color:#477b3d}
+.search{pointer-events:auto;flex:1;min-width:0;border:3px solid #c4a875;border-radius:8px;background:#fff5dc;padding:12px 13px;font-size:14px;box-shadow:0 4px 0 #8f774d;outline:none}
+.panel{position:absolute;z-index:1000;left:14px;right:14px;bottom:16px;background:#f5e6c4;border:4px solid #c4a875;border-radius:10px;box-shadow:0 5px 0 #8f774d;padding:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.eyebrow{font-size:10px;font-weight:900;letter-spacing:1.5px;color:#72805e}
+h1{font-size:18px;margin:2px 0 0}
+.actions{display:flex;gap:8px;margin-top:11px}
+button{border:0;border-radius:6px;background:#315d36;color:#fff8df;font-weight:800;padding:11px 13px;font-size:13px;box-shadow:0 3px 0 #1d3d23}
+button.secondary{background:#e0d0a9;color:#293b2b;box-shadow:0 3px 0 #b29a6c}
+button:active{transform:translateY(2px);box-shadow:none}
+.filters{position:absolute;z-index:1000;top:76px;left:14px;right:14px;display:flex;gap:7px;overflow:auto;padding:3px 2px 8px}
+.chip{white-space:nowrap;background:#f5e6c4;color:#35432f;border:2px solid #c4a875;border-radius:5px;padding:7px 10px;font-size:11px;font-weight:900;box-shadow:0 2px 0 #8f774d}
+.chip.active{background:#315d36;color:#fff8df}
+.pin{font-size:22px;filter:drop-shadow(2px 3px 0 #263527);text-align:center}
+.legend{font-size:11px;color:#59664e;margin-top:5px}
+.leaflet-control-zoom a{background:#f5e6c4!important;color:#315d36!important;border-color:#c4a875!important}
+.modal{display:none;position:absolute;z-index:2000;inset:0;background:#17201988;align-items:center;justify-content:center;padding:24px}
+.dialog{background:#f5e6c4;border:4px solid #c4a875;border-radius:10px;padding:16px;width:100%;max-width:360px;box-shadow:0 5px 0 #8f774d}
+.dialog h2{margin:0 0 12px;font-size:18px}.dialog input,.dialog select{width:100%;padding:12px;border:2px solid #c4a875;border-radius:6px;background:#fff8e8;margin:6px 0 12px;font-size:14px}
+.dialog .actions button{flex:1}
+.credit{position:absolute;z-index:900;right:8px;bottom:190px;background:#f5e6c4cc;padding:3px 6px;border-radius:4px;font-size:9px}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="top"><div class="brand">BLOCK<span>SPOT</span></div><input class="search" id="search" placeholder="Search a town or postcode…" aria-label="Search map"></div>
+<div class="filters" id="filters">
+ <button class="chip active" data-filter="all">ALL SPOTS</button><button class="chip" data-filter="supercar">SUPERCARS</button><button class="chip" data-filter="jdm">JDM</button><button class="chip" data-filter="classic">CLASSICS</button><button class="chip" data-filter="meet">MEETS</button>
+</div>
+<div class="credit">© OpenStreetMap contributors</div>
+<section class="panel">
+ <div class="row"><div><div class="eyebrow">YOUR CAR-SPOTTING ATLAS</div><h1 id="spotCount">0 community sightings</h1></div><div style="font-size:28px">🏁</div></div>
+ <div class="legend">Tap the map to explore · Add a pin when you spot something</div>
+ <div class="actions"><button id="addBtn">＋ ADD SIGHTING</button><button class="secondary" id="locateBtn">◎ MY AREA</button></div>
+</section>
+<div class="modal" id="modal"><div class="dialog">
+ <h2>📍 Add a sighting</h2>
+ <label for="carName">Car / model</label><input id="carName" maxlength="48" placeholder="e.g. Porsche 911 GT3">
+ <label for="carType">Category</label><select id="carType"><option value="supercar">Supercar</option><option value="jdm">JDM</option><option value="classic">Classic</option><option value="meet">Car meet</option></select>
+ <div class="actions"><button class="secondary" id="cancelBtn">CANCEL</button><button id="saveBtn">SAVE PIN</button></div>
+</div></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map=L.map('map',{zoomControl:false}).setView([54.8,-4.2],6);
+L.control.zoom({position:'bottomright'}).addTo(map);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:''}).addTo(map);
+const icons={supercar:'🏎️',jdm:'🚗',classic:'🚙',meet:'🏁'};
+let sightings=JSON.parse(localStorage.getItem('blockspot-sightings')||'[]');
+let markers=[];let activeFilter='all';let pending=null;
+function refresh(){
+ markers.forEach(m=>map.removeLayer(m));markers=[];
+ sightings.filter(s=>activeFilter==='all'||s.type===activeFilter).forEach(s=>{
+  const icon=L.divIcon({className:'',html:'<div class="pin">'+(icons[s.type]||'🚘')+'</div>',iconSize:[30,30],iconAnchor:[15,15]});
+  const marker=L.marker([s.lat,s.lng],{icon}).addTo(map);
+  marker.bindPopup('<b>'+escapeHtml(s.name)+'</b><br><small>'+s.type.toUpperCase()+'</small>');
+  markers.push(marker);
+ });
+ document.getElementById('spotCount').textContent=sightings.length+' saved sightings';
+ localStorage.setItem('blockspot-sightings',JSON.stringify(sightings));
+}
+function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+map.on('click',e=>{pending=e.latlng;document.getElementById('modal').style.display='flex';document.getElementById('carName').focus();});
+document.getElementById('addBtn').onclick=()=>{pending=map.getCenter();document.getElementById('modal').style.display='flex';};
+document.getElementById('cancelBtn').onclick=()=>document.getElementById('modal').style.display='none';
+document.getElementById('saveBtn').onclick=()=>{
+ const name=document.getElementById('carName').value.trim();if(!name||!pending)return;
+ sightings.push({name,type:document.getElementById('carType').value,lat:pending.lat,lng:pending.lng,created:Date.now()});
+ document.getElementById('carName').value='';document.getElementById('modal').style.display='none';refresh();
+};
+document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('[data-filter]').forEach(x=>x.classList.remove('active'));b.classList.add('active');activeFilter=b.dataset.filter;refresh();
+});
+document.getElementById('locateBtn').onclick=()=>{
+ if(!navigator.geolocation){alert('Location is unavailable on this device.');return;}
+ navigator.geolocation.getCurrentPosition(p=>map.setView([p.coords.latitude,p.coords.longitude],15),()=>alert('Could not get your location. Check app location permissions.'));
+};
+document.getElementById('search').addEventListener('keydown',async e=>{
+ if(e.key!=='Enter')return;const q=e.target.value.trim();if(!q)return;
+ try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q));const d=await r.json();if(d[0])map.setView([+d[0].lat,+d[0].lon],14);else alert('No matching place found.');}catch(_){alert('Search needs an internet connection.');}
+});
+refresh();
+</script>
+</body></html>
