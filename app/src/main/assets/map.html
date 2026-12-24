@@ -11,10 +11,10 @@
 #map{position:absolute;inset:0;background:#9fbd75}
 .leaflet-tile{image-rendering:pixelated;filter:saturate(1.35) contrast(1.12) sepia(.12)}
 .leaflet-container{background:#a9c77a}
-.top{position:absolute;z-index:1000;top:14px;left:14px;right:14px;display:flex;align-items:center;gap:10px;pointer-events:none}
-.brand{pointer-events:auto;background:#f5e6c4;border:4px solid #c4a875;box-shadow:0 4px 0 #8f774d;border-radius:8px;padding:9px 12px;font-weight:1000;letter-spacing:1.5px}
+.top{position:absolute;z-index:1000;top:14px;left:14px;right:14px;display:flex;align-items:center;gap:8px;pointer-events:none}
+.brand{pointer-events:auto;background:#f5e6c4;border:4px solid #c4a875;box-shadow:0 4px 0 #8f774d;border-radius:8px;padding:9px 10px;font-weight:1000;letter-spacing:1.2px;white-space:nowrap}
 .brand span{color:#477b3d}
-.search{pointer-events:auto;flex:1;min-width:0;border:3px solid #c4a875;border-radius:8px;background:#fff5dc;padding:12px 13px;font-size:14px;box-shadow:0 4px 0 #8f774d;outline:none}
+.search{pointer-events:auto;flex:1;min-width:0;border:3px solid #c4a875;border-radius:8px;background:#fff5dc;padding:12px 10px;font-size:13px;box-shadow:0 4px 0 #8f774d;outline:none}
 .panel{position:absolute;z-index:1000;left:14px;right:14px;bottom:16px;background:#f5e6c4;border:4px solid #c4a875;border-radius:10px;box-shadow:0 5px 0 #8f774d;padding:12px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .eyebrow{font-size:10px;font-weight:900;letter-spacing:1.5px;color:#72805e}
@@ -27,25 +27,33 @@ button:active{transform:translateY(2px);box-shadow:none}
 .chip{white-space:nowrap;background:#f5e6c4;color:#35432f;border:2px solid #c4a875;border-radius:5px;padding:7px 10px;font-size:11px;font-weight:900;box-shadow:0 2px 0 #8f774d}
 .chip.active{background:#315d36;color:#fff8df}
 .pin{font-size:22px;filter:drop-shadow(2px 3px 0 #263527);text-align:center}
+.place-label{background:#f5e6c4;border:2px solid #b69a65;border-radius:3px;box-shadow:2px 3px 0 #786747;color:#263d29;padding:3px 6px;font-size:10px;font-weight:1000;letter-spacing:.4px;white-space:nowrap;text-transform:uppercase;text-shadow:1px 1px #fff0c9}
+.place-label.council{background:#d5e6ad;border-color:#65834a;color:#28452a}
 .legend{font-size:11px;color:#59664e;margin-top:5px}
 .leaflet-control-zoom a{background:#f5e6c4!important;color:#315d36!important;border-color:#c4a875!important}
 .modal{display:none;position:absolute;z-index:2000;inset:0;background:#17201988;align-items:center;justify-content:center;padding:24px}
 .dialog{background:#f5e6c4;border:4px solid #c4a875;border-radius:10px;padding:16px;width:100%;max-width:360px;box-shadow:0 5px 0 #8f774d}
 .dialog h2{margin:0 0 12px;font-size:18px}.dialog input,.dialog select{width:100%;padding:12px;border:2px solid #c4a875;border-radius:6px;background:#fff8e8;margin:6px 0 12px;font-size:14px}
 .dialog .actions button{flex:1}
-.credit{position:absolute;z-index:900;right:8px;bottom:190px;background:#f5e6c4cc;padding:3px 6px;border-radius:4px;font-size:9px}
+.credit{position:absolute;z-index:900;right:8px;bottom:190px;background:#f5e6c4dd;padding:3px 6px;border-radius:4px;font-size:9px}
+.modebar{position:absolute;z-index:1000;top:125px;right:14px}
+.modebtn{padding:8px 10px;font-size:10px;background:#315d36}
+.modebtn.off{background:#e0d0a9;color:#293b2b}
+.status{font-size:10px;color:#667557;margin-top:5px}
 </style>
 </head>
 <body>
 <div id="map"></div>
-<div class="top"><div class="brand">BLOCK<span>SPOT</span></div><input class="search" id="search" placeholder="Search a town or postcode…" aria-label="Search map"></div>
+<div class="top"><div class="brand">BLOCK<span>SPOT</span></div><input class="search" id="search" placeholder="Search a real place…" aria-label="Search map"></div>
 <div class="filters" id="filters">
  <button class="chip active" data-filter="all">ALL SPOTS</button><button class="chip" data-filter="supercar">SUPERCARS</button><button class="chip" data-filter="jdm">JDM</button><button class="chip" data-filter="classic">CLASSICS</button><button class="chip" data-filter="meet">MEETS</button>
 </div>
-<div class="credit">© OpenStreetMap contributors</div>
+<div class="modebar"><button class="modebtn" id="nameMode">⛏ VILLAGER NAMES: ON</button></div>
+<div class="credit">Map data © OpenStreetMap contributors</div>
 <section class="panel">
- <div class="row"><div><div class="eyebrow">YOUR CAR-SPOTTING ATLAS</div><h1 id="spotCount">0 community sightings</h1></div><div style="font-size:28px">🏁</div></div>
- <div class="legend">Tap the map to explore · Add a pin when you spot something</div>
+ <div class="row"><div><div class="eyebrow">YOUR CAR-SPOTTING ATLAS</div><h1 id="spotCount">0 saved sightings</h1></div><div style="font-size:28px">🏁</div></div>
+ <div class="legend">Explore real streets with Minecraft-style place names · Tap map to add a sighting</div>
+ <div class="status" id="mapStatus">Loading nearby village names…</div>
  <div class="actions"><button id="addBtn">＋ ADD SIGHTING</button><button class="secondary" id="locateBtn">◎ MY AREA</button></div>
 </section>
 <div class="modal" id="modal"><div class="dialog">
@@ -58,10 +66,11 @@ button:active{transform:translateY(2px);box-shadow:none}
 <script>
 const map=L.map('map',{zoomControl:false}).setView([54.8,-4.2],6);
 L.control.zoom({position:'bottomright'}).addTo(map);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:''}).addTo(map);
+// A no-label basemap lets BLOCKSPOT draw its own translated Minecraft-style place names.
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,attribution:'© OpenStreetMap contributors © CARTO'}).addTo(map);
 const icons={supercar:'🏎️',jdm:'🚗',classic:'🚙',meet:'🏁'};
 let sightings=JSON.parse(localStorage.getItem('blockspot-sightings')||'[]');
-let markers=[];let activeFilter='all';let pending=null;
+let markers=[];let placeMarkers=[];let activeFilter='all';let pending=null;let villagerNames=true;let placeTimer=null;let lastBounds='';
 function refresh(){
  markers.forEach(m=>map.removeLayer(m));markers=[];
  sightings.filter(s=>activeFilter==='all'||s.type===activeFilter).forEach(s=>{
@@ -74,6 +83,45 @@ function refresh(){
  localStorage.setItem('blockspot-sightings',JSON.stringify(sightings));
 }
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function fantasyName(name,tags){
+ const n=(name||'').trim(), low=n.toLowerCase(), amenity=(tags.amenity||'').toLowerCase(), office=(tags.office||'').toLowerCase();
+ if(amenity==='townhall'||amenity==='city_hall'||office==='government'||/council|town hall|city hall/i.test(n))return 'Villager Council';
+ const fixed={'edinburgh':'Enderburgh','perth':'Perch','glasgow':'Glowstone','london':'Blockdon','stirling':'Stonekeep','dundee':'Dunblock','aberdeen':'Aetherdeen','inverness':'Riverness','falkirk':'Falconkeep','livingston':'Livingstonehold','manchester':'Minechester','birmingham':'Blockingham','liverpool':'Liverpool','new york':'New Block City'};
+ if(fixed[low])return fixed[low];
+ if(tags.place==='city')return n+' City';
+ if(tags.place==='town')return n+' Village';
+ if(tags.place==='village'||tags.place==='hamlet')return n+' Hamlet';
+ if(tags.place==='suburb'||tags.place==='neighbourhood')return n+' Quarter';
+ return n;
+}
+function drawPlaceLabels(elements){
+ placeMarkers.forEach(m=>map.removeLayer(m));placeMarkers=[];
+ elements.forEach(el=>{
+  const tags=el.tags||{}, real=tags.name||tags['name:en'];if(!real)return;
+  const lat=el.lat??el.center?.lat,lon=el.lon??el.center?.lon;if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
+  const council=(tags.amenity==='townhall'||tags.amenity==='city_hall'||tags.office==='government'||/council|town hall|city hall/i.test(real));
+  const label=villagerNames?fantasyName(real,tags):real;
+  const icon=L.divIcon({className:'',html:'<div class="place-label '+(council?'council':'')+'">'+escapeHtml(label)+'</div>',iconSize:null,iconAnchor:[0,0]});
+  const marker=L.marker([lat,lon],{icon,interactive:false,keyboard:false,zIndexOffset:-100}).addTo(map);
+  placeMarkers.push(marker);
+ });
+ document.getElementById('mapStatus').textContent=elements.length+' mapped places · '+(villagerNames?'Villager names enabled':'Real place names');
+}
+async function loadPlaceLabels(){
+ if(map.getZoom()<9){placeMarkers.forEach(m=>map.removeLayer(m));placeMarkers=[];document.getElementById('mapStatus').textContent='Zoom in to discover nearby villages and councils';return;}
+ const b=map.getBounds(),key=[b.getSouthWest().lat.toFixed(2),b.getSouthWest().lng.toFixed(2),b.getNorthEast().lat.toFixed(2),b.getNorthEast().lng.toFixed(2),map.getZoom()].join(',');
+ if(key===lastBounds)return;lastBounds=key;
+ const bbox=[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].join(',');
+ const query='[out:json][timeout:18];(node["place"~"city|town|village|hamlet|suburb|neighbourhood"]('+bbox+');way["place"~"city|town|village|hamlet|suburb|neighbourhood"]('+bbox+');node["amenity"~"townhall|city_hall"]('+bbox+');way["amenity"~"townhall|city_hall"]('+bbox+'););out center tags;';
+ document.getElementById('mapStatus').textContent='Finding nearby settlements…';
+ try{
+  const response=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'data='+encodeURIComponent(query)});
+  if(!response.ok)throw new Error('Map label service unavailable');
+  const data=await response.json();drawPlaceLabels(data.elements||[]);
+ }catch(e){lastBounds='';document.getElementById('mapStatus').textContent='Place-name layer unavailable right now · map still works';}
+}
+function scheduleLabels(){clearTimeout(placeTimer);placeTimer=setTimeout(loadPlaceLabels,550);}
+map.on('moveend',scheduleLabels);
 map.on('click',e=>{pending=e.latlng;document.getElementById('modal').style.display='flex';document.getElementById('carName').focus();});
 document.getElementById('addBtn').onclick=()=>{pending=map.getCenter();document.getElementById('modal').style.display='flex';};
 document.getElementById('cancelBtn').onclick=()=>document.getElementById('modal').style.display='none';
@@ -85,6 +133,9 @@ document.getElementById('saveBtn').onclick=()=>{
 document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('[data-filter]').forEach(x=>x.classList.remove('active'));b.classList.add('active');activeFilter=b.dataset.filter;refresh();
 });
+document.getElementById('nameMode').onclick=()=>{
+ villagerNames=!villagerNames;document.getElementById('nameMode').textContent='⛏ VILLAGER NAMES: '+(villagerNames?'ON':'OFF');document.getElementById('nameMode').classList.toggle('off',!villagerNames);lastBounds='';scheduleLabels();
+};
 document.getElementById('locateBtn').onclick=()=>{
  if(!navigator.geolocation){alert('Location is unavailable on this device.');return;}
  navigator.geolocation.getCurrentPosition(p=>map.setView([p.coords.latitude,p.coords.longitude],15),()=>alert('Could not get your location. Check app location permissions.'));
@@ -93,6 +144,6 @@ document.getElementById('search').addEventListener('keydown',async e=>{
  if(e.key!=='Enter')return;const q=e.target.value.trim();if(!q)return;
  try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q));const d=await r.json();if(d[0])map.setView([+d[0].lat,+d[0].lon],14);else alert('No matching place found.');}catch(_){alert('Search needs an internet connection.');}
 });
-refresh();
+refresh();scheduleLabels();
 </script>
 </body></html>
